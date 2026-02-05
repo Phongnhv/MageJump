@@ -1,0 +1,55 @@
+#ifndef SCREEN1VIEW_HPP
+#define SCREEN1VIEW_HPP
+
+#include <gui_generated/screen1_screen/Screen1ViewBase.hpp>
+#include <gui/screen1_screen/Screen1Presenter.hpp>
+
+class Screen1View : public Screen1ViewBase
+{
+public:
+    Screen1View();
+    virtual ~Screen1View() {}
+    virtual void setupScreen();
+    virtual void tearDownScreen();
+    virtual void handleTickEvent();
+
+protected:
+    // --- CÁC BIẾN CŨ GIỮ NGUYÊN ---
+    float dX, dY;
+    float vY;
+    const float GRAVITY = 0.4f;
+    const float JUMP_FORCE = -9.0f;
+    const float MOVE_SPEED = 4.0f;
+
+    int buzzerFrameCount;
+    int score;
+    int levelCount;
+    bool gameOver;
+    float highestY;
+
+    const int SCREEN_WIDTH = 240;
+    const int SCREEN_HEIGHT = 320;
+
+    // Mảng vị trí cũ (giữ nguyên)
+    const int platX1[5] = {20, 100, 160, 50, 130};
+    const int platX2[6] = {140, 30, 180, 70, 120, 10};
+    const int platX3[7] = {60, 150, 40, 110, 170, 80, 25};
+
+    // --- CÁC BIẾN MỚI CHO MOVING PLATFORMS ---
+    int plat1Direction; // 1: Phải, -1: Trái
+    int plat3Direction; // 1: Phải, -1: Trái
+    const int PLAT_MOVE_SPEED = 2; // Tốc độ di chuyển của Platform
+
+    // --- HÀM ---
+    void checkInput();
+    void updatePhysics();
+    void checkCollision();
+    void checkHeadCollision();
+    void resetLevel();
+    void updateScore();
+
+    // Hàm mới xử lý platform di chuyển
+    void updateMovingPlatforms();
+};
+
+#endif // SCREEN1VIEW_HPP
