@@ -16,6 +16,7 @@ void Screen1View::setupScreen()
     levelCount = 1;
     highestLevel = 1; // Level cao nhất ban đầu là 1
     gameOver = false;
+    gameStarted = false; // Chờ người chơi nhấn nút để bắt đầu
 
     // Lấy tọa độ ban đầu
     dX = doodle.getX();
@@ -28,10 +29,11 @@ void Screen1View::setupScreen()
 
     // Khởi tạo Lava
     lavaLevel = 1;   // Lava bắt đầu từ level 1
-    lavaHeight = 0;  // Lava bắt đầu từ 0
+    lavaHeight = 10; // Lava bắt đầu với độ cao nhỏ để thông báo có lava
+    lavaDelayCounter = LAVA_DELAY_FRAMES; // Delay trước khi lava dâng
     lava.setVisible(true);  // Hiện lava
-    lava.setHeight(0);      // Ban đầu lava cao 0
-    lava.setY(SCREEN_HEIGHT); // Đặt lava ở đáy
+    lava.setHeight(10);     // Ban đầu lava cao 10px
+    lava.setY(SCREEN_HEIGHT - 10); // Đặt lava ở đáy
 
     // Reset màn chơi
     resetLevel();
@@ -97,8 +99,18 @@ void Screen1View::handleTickEvent()
         return;
     }
 
-    // 1. Xử lý Input
+    // 1. Xử lý Input (luôn check, kể cả khi đang chờ)
     checkInput();
+
+    // Nếu game chưa bắt đầu, chỉ chờ người chơi nhấn nút
+    if (!gameStarted)
+    {
+        // Cập nhật hiển thị nhân vật (đứng yên)
+        doodle.invalidate();
+        doodle.setXY((int)dX, (int)dY);
+        doodle.invalidate();
+        return;
+    }
 
     // 2. Tính toán vật lý (Trọng lực, check qua màn, check chết)
     updatePhysics();
@@ -137,6 +149,7 @@ void Screen1View::handleTickEvent()
         }
     }
 }
+
 
 void Screen1View::updateDoodleImage(DoodleState newState)
 {
@@ -203,12 +216,16 @@ void Screen1View::checkInput()
     if (dX < 0) dX = 0;
     else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
-    // --- NÚT NHẢY (DEBUG/CHEAT) ---
+    // --- NÚT BẮT ĐẦU GAME (PA0 - User Button) ---
     if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) == GPIO_PIN_SET)
     {
-        vY = JUMP_FORCE;
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        buzzerFrameCount = 5;
+        if (!gameStarted)
+        {
+            gameStarted = true;
+            vY = JUMP_FORCE; // Nhảy lên khi bắt đầu
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            buzzerFrameCount = 5;
+        }
     }
 }
 
@@ -510,8 +527,26 @@ void Screen1View::updateLava()
         lavaHeight = 0; // Reset lava height khi lên level mới
     }
 
-    // Tăng lava height theo thời gian
-    lavaHeight += LAVA_RISE_SPEED;
+    // Tốc độ lava tăng theo level (chậm hơn ban đầu, tăng dần)
+    // Base speed = 1, tăng thêm 1 mỗi 5 level
+    int currentLavaSpeed = 1 + (levelCount / 5);
+    
+    // Delay trước khi lava bắt đầu dâng
+    if (lavaDelayCounter > 0)
+    {
+        lavaDelayCounter--;
+    }
+    else
+    {
+        // Tăng lava height theo thời gian (chậm hơn - chỉ tăng mỗi vài frame)
+        static int lavaFrameCounter = 0;
+        lavaFrameCounter++;
+        if (lavaFrameCounter >= 3) // Tăng mỗi 3 frame
+        {
+            lavaFrameCounter = 0;
+            lavaHeight += currentLavaSpeed;
+        }
+    }
 
     // Nếu lava đạt max → reset và tăng lava level
     if (lavaHeight >= MAX_LAVA_HEIGHT)

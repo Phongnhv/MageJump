@@ -6,6 +6,15 @@
   <Texts>
     <TextGroup Id="Group1" />
     <TextGroup Id="Unsorted">
+      <Text Id="__SingleUse_K8FJ" Alignment="Left" TypographyId="Default">
+        <Translation Language="GB">&lt;value&gt;</Translation>
+      </Text>
+      <Text Id="__SingleUse_VOYN" Alignment="Left" TypographyId="Default">
+        <Translation Language="GB">High Score</Translation>
+      </Text>
+      <Text Id="__SingleUse_WDTU" Alignment="Left" TypographyId="Large">
+        <Translation Language="GB">GAME OVER</Translation>
+      </Text>
       <Text Id="__SingleUse_L0KR" Alignment="Left" TypographyId="Default">
         <Translation Language="GB">&lt;value&gt;</Translation>
       </Text>

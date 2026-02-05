@@ -14,7 +14,6 @@ public:
     virtual void handleTickEvent();
 
 protected:
-    // --- CÁC BIẾN CŨ GIỮ NGUYÊN ---
     float dX, dY;
     float vY;
     const float GRAVITY = 0.4f;
@@ -24,8 +23,9 @@ protected:
     int buzzerFrameCount;
     int score;
     int levelCount;
-    int highestLevel; // Level cao nhất đã đạt được (để tính điểm)
+    int highestLevel; 
     bool gameOver;
+    bool gameStarted; 
     float highestY;
 
     const int SCREEN_WIDTH = 240;
@@ -45,8 +45,10 @@ protected:
     // --- CÁC BIẾN CHO LAVA ---
     int lavaLevel;           // Level hiện tại của lava
     int lavaHeight;          // Độ cao hiện tại của lava (0 -> MAX_LAVA_HEIGHT)
+    int lavaDelayCounter;    // Counter để delay trước khi lava bắt đầu dâng
     const int MAX_LAVA_HEIGHT = 280;  // Độ cao tối đa của lava trước khi reset
     const int LAVA_RISE_SPEED = 1;    // Tốc độ lava dâng lên mỗi frame
+    const int LAVA_DELAY_FRAMES = 180; // Delay 3 giây (60fps * 3) trước khi lava dâng
 
     enum DoodleState {
             STATE_IDLE,  // Đứng yên (Front)

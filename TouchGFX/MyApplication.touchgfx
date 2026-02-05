@@ -85,6 +85,70 @@
           }
         ],
         "Interactions": []
+      },
+      {
+        "Name": "Screen2",
+        "Components": [
+          {
+            "Type": "Image",
+            "Name": "gameOverbg",
+            "Width": 298,
+            "Height": 325,
+            "RelativeFilename": "SpaceBg.png"
+          },
+          {
+            "Type": "TextArea",
+            "Name": "textArea1",
+            "Y": 82,
+            "Width": 242,
+            "Height": 41,
+            "TextId": "__SingleUse_WDTU",
+            "TextRotation": "0",
+            "Color": {
+              "Red": 255,
+              "Green": 250,
+              "Blue": 250
+            },
+            "AutoSize": true
+          },
+          {
+            "Type": "TextArea",
+            "Name": "textArea2",
+            "X": 67,
+            "Y": 138,
+            "Width": 109,
+            "Height": 24,
+            "TextId": "__SingleUse_VOYN",
+            "TextRotation": "0",
+            "Color": {
+              "Red": 255,
+              "Green": 255,
+              "Blue": 255
+            },
+            "AutoSize": true
+          },
+          {
+            "Type": "TextArea",
+            "Name": "highScore",
+            "X": 74,
+            "Y": 162,
+            "Width": 86,
+            "Height": 24,
+            "TextId": "__SingleUse_K8FJ",
+            "TextRotation": "0",
+            "Color": {
+              "Red": 255,
+              "Green": 255,
+              "Blue": 255
+            },
+            "AutoSize": true,
+            "Wildcard1": {
+              "UseBuffer": true,
+              "BufferSize": 10
+            }
+          }
+        ],
+        "Interactions": []
       }
     ],
     "CustomContainerDefinitions": [],
