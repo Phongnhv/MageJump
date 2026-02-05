@@ -63,7 +63,7 @@
           {
             "Type": "TextArea",
             "Name": "textArea1",
-            "X": 58,
+            "X": 84,
             "Width": 73,
             "Height": 20,
             "TextId": "__SingleUse_L0KR",
@@ -73,6 +73,15 @@
               "UseBuffer": true,
               "BufferSize": 10
             }
+          },
+          {
+            "Type": "ScalableImage",
+            "Name": "lava",
+            "Y": 313,
+            "Width": 240,
+            "Height": 80,
+            "Filename": "lava.png",
+            "ScalingAlgorithm": "Nearest-neighbor"
           }
         ],
         "Interactions": []

@@ -26,6 +26,13 @@ void Screen1View::setupScreen()
     currentState = STATE_IDLE;
 	doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
 
+    // Khởi tạo Lava
+    lavaLevel = 1;   // Lava bắt đầu từ level 1
+    lavaHeight = 0;  // Lava bắt đầu từ 0
+    lava.setVisible(true);  // Hiện lava
+    lava.setHeight(0);      // Ban đầu lava cao 0
+    lava.setY(SCREEN_HEIGHT); // Đặt lava ở đáy
+
     // Reset màn chơi
     resetLevel();
 }
@@ -103,10 +110,14 @@ void Screen1View::handleTickEvent()
     checkCollision();      // Chạm chân (nảy lên)
     checkHeadCollision();  // Đập đầu (rơi xuống)
 
-    // 5. Cập nhật điểm số (Chỉ tăng khi leo cao) - ĐÃ SỬA
+    // 5. Cập nhật Lava
+    updateLava();
+    checkLavaCollision();
+
+    // 6. Cập nhật điểm số (Chỉ tăng khi leo cao) - ĐÃ SỬA
     updateScore();
 
-    // 6. Cập nhật hiển thị nhân vật
+    // 7. Cập nhật hiển thị nhân vật
     // Invalidate vùng cũ
     doodle.invalidate();
 
@@ -116,7 +127,7 @@ void Screen1View::handleTickEvent()
     // Invalidate vùng mới
     doodle.invalidate();
 
-    // 7. Xử lý còi chip (Non-blocking)
+    // 8. Xử lý còi chip (Non-blocking)
     if (buzzerFrameCount > 0)
     {
         buzzerFrameCount--;
@@ -487,3 +498,69 @@ void Screen1View::updateScore()
     textArea1.resizeToCurrentText();
     textArea1.invalidate(); // Vẽ số mới
 }
+
+void Screen1View::updateLava()
+{
+    if (gameOver) return;
+
+    // Nếu lavaLevel nhỏ hơn 2 level so với levelCount → Lava catch up
+    if (lavaLevel < levelCount - 1)
+    {
+        lavaLevel++;
+        lavaHeight = 0; // Reset lava height khi lên level mới
+    }
+
+    // Tăng lava height theo thời gian
+    lavaHeight += LAVA_RISE_SPEED;
+
+    // Nếu lava đạt max → reset và tăng lava level
+    if (lavaHeight >= MAX_LAVA_HEIGHT)
+    {
+        lavaHeight = 0;
+        lavaLevel++;
+    }
+
+    // Chỉ render lava khi player đang ở cùng level với lava
+    if (levelCount == lavaLevel)
+    {
+        // Hiện lava với độ cao tương ứng
+        lava.setVisible(true);
+        lava.invalidate();
+
+        // Đặt lava từ đáy màn hình lên
+        int lavaY = SCREEN_HEIGHT - lavaHeight;
+        lava.setY(lavaY);
+        lava.setHeight(lavaHeight);
+
+        lava.invalidate();
+    }
+    else
+    {
+        // Ẩn lava khi không cùng level
+        lava.setVisible(false);
+        lava.invalidate();
+    }
+}
+
+void Screen1View::checkLavaCollision()
+{
+    if (gameOver) return;
+
+    // Chỉ check va chạm khi lava đang hiển thị (cùng level)
+    if (levelCount != lavaLevel) return;
+
+    // Tọa độ đáy chân doodle
+    int doodleBottom = (int)dY + doodle.getHeight();
+
+    // Tọa độ đỉnh lava
+    int lavaTop = SCREEN_HEIGHT - lavaHeight;
+
+    // Nếu chân doodle chạm hoặc chìm vào lava → Game Over
+    if (doodleBottom >= lavaTop)
+    {
+        gameOver = true;
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+        buzzerFrameCount = 30;
+    }
+}
+

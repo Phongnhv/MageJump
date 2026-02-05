@@ -455,6 +455,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_goodly-2x.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/image_lava.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_lava.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/image_left.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_left.cpp</locationURI>

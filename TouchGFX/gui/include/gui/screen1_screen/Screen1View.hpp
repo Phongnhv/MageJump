@@ -42,6 +42,12 @@ protected:
     int plat3Direction; // 1: Phải, -1: Trái
     const int PLAT_MOVE_SPEED = 2; // Tốc độ di chuyển của Platform
 
+    // --- CÁC BIẾN CHO LAVA ---
+    int lavaLevel;           // Level hiện tại của lava
+    int lavaHeight;          // Độ cao hiện tại của lava (0 -> MAX_LAVA_HEIGHT)
+    const int MAX_LAVA_HEIGHT = 280;  // Độ cao tối đa của lava trước khi reset
+    const int LAVA_RISE_SPEED = 1;    // Tốc độ lava dâng lên mỗi frame
+
     enum DoodleState {
             STATE_IDLE,  // Đứng yên (Front)
             STATE_LEFT,  // Quay trái
@@ -59,6 +65,10 @@ protected:
 
     // Hàm mới xử lý platform di chuyển
     void updateMovingPlatforms();
+
+    // Hàm xử lý Lava
+    void updateLava();
+    void checkLavaCollision();
 
     //Hàm thay đổi ảnh
     void updateDoodleImage(DoodleState newState); // Hàm thay đổi ảnh
