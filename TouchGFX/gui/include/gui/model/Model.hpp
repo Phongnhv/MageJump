@@ -14,6 +14,10 @@ public:
     }
 
     void tick();
+    
+    // Static highscore để chia sẻ giữa các screen
+    static int highScore;
+    
 protected:
     ModelListener* modelListener;
 };

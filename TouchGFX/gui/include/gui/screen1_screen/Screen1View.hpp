@@ -25,7 +25,8 @@ protected:
     int levelCount;
     int highestLevel; 
     bool gameOver;
-    bool gameStarted; 
+    bool gameStarted;
+    bool gameOverAnimating; // Đang chạy animation chết
     float highestY;
 
     const int SCREEN_WIDTH = 240;
@@ -73,7 +74,10 @@ protected:
     void checkLavaCollision();
 
     //Hàm thay đổi ảnh
-    void updateDoodleImage(DoodleState newState); // Hàm thay đổi ảnh
+    void updateDoodleImage(DoodleState newState);
+    
+    // Hàm xử lý game over animation
+    void handleGameOverAnimation();
 };
 
 #endif // SCREEN1VIEW_HPP

@@ -2,6 +2,8 @@
 #include <touchgfx/Unicode.hpp>
 #include "main.h" // Chứa định nghĩa GPIO
 #include <images/BitmapDatabase.hpp>
+#include <gui/model/Model.hpp>
+#include <gui/common/FrontendApplication.hpp>
 
 Screen1View::Screen1View()
 {
@@ -17,6 +19,7 @@ void Screen1View::setupScreen()
     highestLevel = 1; // Level cao nhất ban đầu là 1
     gameOver = false;
     gameStarted = false; // Chờ người chơi nhấn nút để bắt đầu
+    gameOverAnimating = false; // Chưa chạy animation chết
 
     // Lấy tọa độ ban đầu
     dX = doodle.getX();
@@ -93,9 +96,15 @@ void Screen1View::resetLevel()
 
 void Screen1View::handleTickEvent()
 {
+    // Nếu đang chạy game over animation
+    if (gameOverAnimating)
+    {
+        handleGameOverAnimation();
+        return;
+    }
+
     if (gameOver)
     {
-        // TODO: Xử lý khi game over (hiện popup, nút restart...)
         return;
     }
 
@@ -216,8 +225,8 @@ void Screen1View::checkInput()
     if (dX < 0) dX = 0;
     else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
-    // --- NÚT BẮT ĐẦU GAME (PA0 - User Button) ---
-    if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0) == GPIO_PIN_SET)
+    // --- NÚT BẮT ĐẦU GAME (PC13 - Active Low) ---
+    if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET)
     {
         if (!gameStarted)
         {
@@ -301,10 +310,15 @@ void Screen1View::updatePhysics()
         }
         else
         {
-            // Level 1 mà rơi xuống đáy → Game Over
-            gameOver = true;
-            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-            buzzerFrameCount = 30;
+            // Level 1 mà rơi xuống đáy → Bắt đầu animation chết
+            if (!gameOverAnimating)
+            {
+                gameOverAnimating = true;
+                vY = JUMP_FORCE * 0.7f; // Nhảy lên một đoạn trước khi rơi
+                dY = SCREEN_HEIGHT - doodle.getHeight(); // Reset vị trí
+                HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+                buzzerFrameCount = 30;
+            }
         }
         return;
     }
@@ -590,12 +604,54 @@ void Screen1View::checkLavaCollision()
     // Tọa độ đỉnh lava
     int lavaTop = SCREEN_HEIGHT - lavaHeight;
 
-    // Nếu chân doodle chạm hoặc chìm vào lava → Game Over
+    // Nếu chân doodle chạm hoặc chìm vào lava → Bắt đầu animation chết
     if (doodleBottom >= lavaTop)
     {
-        gameOver = true;
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        buzzerFrameCount = 30;
+        if (!gameOverAnimating)
+        {
+            gameOverAnimating = true;
+            vY = JUMP_FORCE * 0.7f; // Nhảy lên một đoạn trước khi rơi
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            buzzerFrameCount = 30;
+        }
     }
 }
 
+void Screen1View::handleGameOverAnimation()
+{
+    // Áp dụng trọng lực cho animation rơi
+    vY += GRAVITY;
+    dY += vY;
+
+    // Cập nhật vị trí nhân vật
+    doodle.invalidate();
+    doodle.setXY((int)dX, (int)dY);
+    doodle.invalidate();
+
+    // Xử lý còi chip
+    if (buzzerFrameCount > 0)
+    {
+        buzzerFrameCount--;
+        if (buzzerFrameCount == 0)
+        {
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_RESET);
+        }
+    }
+
+    // Khi nhân vật rơi khỏi màn hình → chuyển sang Screen2
+    if (dY > SCREEN_HEIGHT + 50)
+    {
+        gameOver = true;
+        gameOverAnimating = false;
+
+        // Cập nhật highscore nếu score cao hơn
+        if (score > Model::highScore)
+        {
+            Model::highScore = score;
+        }
+
+        // Chuyển sang Screen2 (Game Over Screen)
+        // LƯU Ý: Cần generate Screen2 trong TouchGFX Designer trước!
+        static_cast<FrontendApplication*>(Application::getInstance())->gotoScreen2ScreenNoTransition();
+    }
+}
