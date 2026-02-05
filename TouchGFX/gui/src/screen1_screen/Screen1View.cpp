@@ -13,15 +13,14 @@ void Screen1View::setupScreen()
 {
     Screen1ViewBase::setupScreen();
 
-    // Khởi tạo các biến Game
     score = 0;
     levelCount = 1;
-    highestLevel = 1; // Level cao nhất ban đầu là 1
+    highestLevel = 1; 
     gameOver = false;
-    gameStarted = false; // Chờ người chơi nhấn nút để bắt đầu
-    gameOverAnimating = false; // Chưa chạy animation chết
+    gameStarted = false; // hover game start
+    gameOverAnimating = false; // death animation
 
-    // Lấy tọa độ ban đầu
+    // init doodle
     dX = doodle.getX();
     dY = doodle.getY();
     vY = 0;
@@ -30,15 +29,15 @@ void Screen1View::setupScreen()
     currentState = STATE_IDLE;
 	doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
 
-    // Khởi tạo Lava
-    lavaLevel = 1;   // Lava bắt đầu từ level 1
-    lavaHeight = 10; // Lava bắt đầu với độ cao nhỏ để thông báo có lava
-    lavaDelayCounter = LAVA_DELAY_FRAMES; // Delay trước khi lava dâng
-    lava.setVisible(true);  // Hiện lava
-    lava.setHeight(10);     // Ban đầu lava cao 10px
-    lava.setY(SCREEN_HEIGHT - 10); // Đặt lava ở đáy
+    // init lava
+    lavaLevel = 1;   
+    lavaHeight = 10; 
+    lavaDelayCounter = LAVA_DELAY_FRAMES; // quick delay after game started
+    lava.setVisible(true);  
+    lava.setHeight(10);    
+    lava.setY(SCREEN_HEIGHT - 10); 
 
-    // --- INIT SHOOTING & MONSTER ---
+    //bullet
     for (int i = 0; i < 2; i++) {
         bullets[i].active = false;
         bullets[i].x = 0;
@@ -47,16 +46,15 @@ void Screen1View::setupScreen()
     bulletCooldown = 0;
     lastPC13State = false;
 
+    //monster
     monster.active = false;
     lastMonsterLevel = 0;
-    monsterKilledAtLevel = 0;  // Chưa bắn chết quái nào
+    monsterKilledAtLevel = 0; 
 
-    // Ẩn widgets ban đầu
     bullet1.setVisible(false);
     bullet2.setVisible(false);
     imp.setVisible(false);
 
-    // Reset màn chơi
     resetLevel();
 }
 
@@ -67,25 +65,23 @@ void Screen1View::tearDownScreen()
 
 void Screen1View::resetLevel()
 {
-    // 1. Xóa hình ảnh cũ trên màn hình
     plat0.invalidate();
     plat1.invalidate();
     plat2.invalidate();
     plat3.invalidate();
     doodle.invalidate();
 
-    // 2. Đặt Platform 0 về đáy
+    // plat0 auto center
     int plat0X = (SCREEN_WIDTH - plat0.getWidth()) / 2;
     int plat0Y = SCREEN_HEIGHT - plat0.getHeight() - 10;
     plat0.setXY(plat0X, plat0Y);
 
-    // 3. Đặt Doodle lên Plat0
     dX = plat0X + (plat0.getWidth() - doodle.getWidth()) / 2;
     dY = plat0Y - doodle.getHeight() - 5;
     vY = 0;
-    highestY = dY; // Reset mốc cao nhất
+    highestY = dY; /
 
-    // 4. Random vị trí các platform còn lại
+    // Semi random plat position
     int seed = levelCount * 7 + 13;
 
     int pattern1 = seed % 5;
@@ -96,15 +92,11 @@ void Screen1View::resetLevel()
     plat2.setXY(platX2[pattern2], plat2.getY());
     plat3.setXY(platX3[pattern3], plat3.getY());
 
-    // 5. Khởi tạo hướng di chuyển - ĐẢM BẢO PLATFORMS CẠNH NHAU NGƯỢC HƯỚNG
-    // plat1 và plat2 cạnh nhau → ngược hướng
-    // plat2 và plat3 cạnh nhau → ngược hướng
-    // Pattern xen kẽ: plat1(phải) - plat2(trái) - plat3(phải)
-    plat1Direction = 1;  // Plat1 đi sang phải
-    plat2Direction = -1; // Plat2 đi sang trái (ngược plat1)
-    plat3Direction = 1;  // Plat3 đi sang phải (ngược plat2)
+    //plat direction
+    plat1Direction = 1; 
+    plat2Direction = -1; 
+    plat3Direction = 1; 
 
-    // 6. Vẽ lại vị trí mới
     plat0.invalidate();
     plat1.invalidate();
     plat2.invalidate();
@@ -114,7 +106,7 @@ void Screen1View::resetLevel()
 
 void Screen1View::handleTickEvent()
 {
-    // Nếu đang chạy game over animation
+    // game over animation
     if (gameOverAnimating)
     {
         handleGameOverAnimation();
@@ -126,53 +118,46 @@ void Screen1View::handleTickEvent()
         return;
     }
 
-    // 1. Xử lý Input (luôn check, kể cả khi đang chờ)
     checkInput();
 
-    // Nếu game chưa bắt đầu, chỉ chờ người chơi nhấn nút
+    // start game when press start button
     if (!gameStarted)
     {
-        // Cập nhật hiển thị nhân vật (đứng yên)
         doodle.invalidate();
         doodle.setXY((int)dX, (int)dY);
         doodle.invalidate();
         return;
     }
 
-    // 2. Tính toán vật lý (Trọng lực, check qua màn, check chết)
+    // game Physics
     updatePhysics();
 
-    // 3. Di chuyển Platform (Chỉ chạy từ Level 3) - MỚI
+    // Moving platform lv3+
     updateMovingPlatforms();
 
-    // 4. Kiểm tra va chạm
-    checkCollision();      // Chạm chân (nảy lên)
-    checkHeadCollision();  // Đập đầu (rơi xuống)
+    // check collision
+    checkCollision();     
+    checkHeadCollision();  
 
-    // 5. Cập nhật Lava
+    // update lava
     updateLava();
     checkLavaCollision();
 
-    // 6. Cập nhật Đạn và Quái
+    // update bullet and monster
     updateBullets();
     updateMonster();
     checkBulletMonsterCollision();
     checkPlayerMonsterCollision();
 
-    // 7. Cập nhật điểm số (Chỉ tăng khi leo cao)
+    // update score
     updateScore();
 
-    // 7. Cập nhật hiển thị nhân vật
-    // Invalidate vùng cũ
+    // update display
     doodle.invalidate();
-
-    // Set tọa độ mới
     doodle.setXY((int)dX, (int)dY);
-
-    // Invalidate vùng mới
     doodle.invalidate();
 
-    // 8. Xử lý còi chip (Non-blocking)
+    // buzzer
     if (buzzerFrameCount > 0)
     {
         buzzerFrameCount--;
@@ -183,39 +168,31 @@ void Screen1View::handleTickEvent()
     }
 }
 
-
+// update doodle pose
 void Screen1View::updateDoodleImage(DoodleState newState)
 {
-    // Chỉ thực hiện thay đổi khi trạng thái mới KHÁC trạng thái cũ
     if (currentState != newState)
     {
         currentState = newState;
 
-        // 1. Xóa hình cũ
         doodle.invalidate();
 
-        // 2. Set Bitmap mới dựa trên ID
-        switch (currentState)
-        {
-        case STATE_LEFT:
-            doodle.setBitmap(touchgfx::Bitmap(BITMAP_LEFT_ID));
-            break;
+        if (currentState == STATE_LEFT)
+    {
+        doodle.setBitmap(touchgfx::Bitmap(BITMAP_LEFT_ID));
+    }
+    else if (currentState == STATE_RIGHT)
+    {
+        doodle.setBitmap(touchgfx::Bitmap(BITMAP_RIGHT_ID));
+    }
+    else 
+    {
+        doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
+    }
 
-        case STATE_RIGHT:
-            doodle.setBitmap(touchgfx::Bitmap(BITMAP_RIGHT_ID));
-            break;
-
-        case STATE_IDLE:
-        default:
-            doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
-            break;
-        }
-
-        // 3. Cập nhật kích thước Widget theo ảnh mới
+        // update 
         doodle.setWidth(doodle.getBitmap().getWidth());
         doodle.setHeight(doodle.getBitmap().getHeight());
-
-        // 4. Vẽ hình mới
         doodle.invalidate();
     }
 }
@@ -225,18 +202,16 @@ void Screen1View::checkInput()
     if (gameOver) return;
     bool isMoving = false;
 
-    // --- DI CHUYỂN NGANG ---
-    if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_5) == GPIO_PIN_RESET) // Nút Trái
+    //moving left
+    if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_5) == GPIO_PIN_RESET) 
     {
         dX -= MOVE_SPEED;
-        updateDoodleImage(STATE_LEFT); // Chuyển sang ảnh quay trái
+        updateDoodleImage(STATE_LEFT); 
 		isMoving = true;
-    }
-
-    else if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_4) == GPIO_PIN_RESET) // Nút Phải
+    } else if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_4) == GPIO_PIN_RESET) //moving right 
     {
         dX += MOVE_SPEED;
-        updateDoodleImage(STATE_RIGHT); // Chuyển sang ảnh quay phải
+        updateDoodleImage(STATE_RIGHT); 
 		isMoving = true;
     }
 
@@ -245,26 +220,27 @@ void Screen1View::checkInput()
 		updateDoodleImage(STATE_IDLE);
 	}
 
-    // Giới hạn màn hình ngang
+    // limit horizontal movement
     if (dX < 0) dX = 0;
     else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
-    // --- NÚT BẮT ĐẦU GAME / BẮN ĐẠN (PC13 - Active Low, Pull-Up) ---
+    // start / shoot
     bool currentPC13 = (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET);
     
-    // Detect nhấn mới (falling edge: từ không nhấn -> nhấn)
+    // ensure only one press
     if (currentPC13 && !lastPC13State)
     {
+        // start game
         if (!gameStarted)
         {
             gameStarted = true;
-            vY = JUMP_FORCE; // Nhảy lên khi bắt đầu
+            vY = JUMP_FORCE;
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
             buzzerFrameCount = 5;
         }
         else
         {
-            // Game đang chạy -> Bắn đạn
+            // shoot bullet
             shootBullet();
         }
     }
@@ -275,47 +251,41 @@ void Screen1View::updatePhysics()
 {
     if (gameOver) return;
 
-    // Trọng lực
     vY += GRAVITY;
     dY += vY;
 
-    // Qua màn mới (Bay lên đỉnh) - Giữ nguyên vị trí X
+    // new level
     if (dY <= 0)
     {
         levelCount++;
 
-        // CHỈ cộng điểm khi đạt level MỚI cao hơn trước
+
         if (levelCount > highestLevel)
         {
             highestLevel = levelCount;
-            score += 100; // Thưởng qua màn MỚI
+            score += 100;
         }
 
         HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
         buzzerFrameCount = 15;
 
-        // Lưu vị trí X hiện tại
         float savedX = dX;
-
-        // Reset platform positions cho level mới
         resetLevel();
 
-        // Khôi phục vị trí X và đặt doodle xuất hiện từ đáy màn hình
         dX = savedX;
-        dY = SCREEN_HEIGHT - doodle.getHeight() - 10; // Xuất hiện gần đáy
-        vY = JUMP_FORCE; // Vẫn đang bay lên
+        dY = SCREEN_HEIGHT - doodle.getHeight() - 10;
+        vY = JUMP_FORCE;
 
-        // Giới hạn X trong màn hình
         if (dX < 0) dX = 0;
         else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
         return;
     }
 
-    // Rơi xuống đáy
+    // when fall offscreen
     if (dY > SCREEN_HEIGHT)
     {
-        // Nếu đang ở level > 1 → rơi xuống level dưới
+        // fall to lower level
         if (levelCount > 1)
         {
             levelCount--;
@@ -323,32 +293,26 @@ void Screen1View::updatePhysics()
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
             buzzerFrameCount = 10;
 
-            // Lưu vị trí X hiện tại
             float savedX = dX;
-
-            // Reset platform positions cho level dưới
             resetLevel();
 
-            // Khôi phục vị trí X và đặt doodle xuất hiện từ trên màn hình
             dX = savedX;
-            dY = 10; // Xuất hiện gần đỉnh màn hình
-            vY = 0;  // Bắt đầu rơi tự do
+            dY = 10;
+            vY = 0;
 
-            // Giới hạn X trong màn hình
             if (dX < 0) dX = 0;
             else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
-            // Reset mốc cao nhất để tránh mất điểm khi rơi xuống level dưới
             highestY = dY;
         }
         else
         {
-            // Level 1 mà rơi xuống đáy → Bắt đầu animation chết
+            // Level 1 fall -> gameOver
             if (!gameOverAnimating)
             {
                 gameOverAnimating = true;
-                vY = JUMP_FORCE * 0.7f; // Nhảy lên một đoạn trước khi rơi
-                dY = SCREEN_HEIGHT - doodle.getHeight(); // Reset vị trí
+                vY = JUMP_FORCE * 0.7f;
+                dY = SCREEN_HEIGHT - doodle.getHeight();
                 HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
                 buzzerFrameCount = 30;
             }
@@ -359,83 +323,68 @@ void Screen1View::updatePhysics()
 
 void Screen1View::updateMovingPlatforms()
 {
-    // Logic: Chỉ di chuyển khi Level >= 3
+    // only move when level >= 3
     if (levelCount < 3) return;
 
-    // Dùng modulo để tạo pattern khác nhau mỗi màn
-    // levelPattern quyết định platform nào di chuyển
     int levelPattern = levelCount % 6;
 
-    // Tốc độ thay đổi theo level (càng cao càng nhanh, max 5)
     int currentSpeed = PLAT_MOVE_SPEED + (levelCount / 5);
     if (currentSpeed > 5) currentSpeed = 5;
 
-    // Pattern đa dạng hơn với 3 platforms (plat1, plat2, plat3)
-    // Pattern 0 (level 3, 9, 15...): Chỉ plat1 di chuyển
-    // Pattern 1 (level 4, 10, 16...): Chỉ plat2 di chuyển
-    // Pattern 2 (level 5, 11, 17...): Chỉ plat3 di chuyển
-    // Pattern 3 (level 6, 12, 18...): plat1 + plat2 di chuyển
-    // Pattern 4 (level 7, 13, 19...): plat2 + plat3 di chuyển
-    // Pattern 5 (level 8, 14, 20...): plat1 + plat2 + plat3 di chuyển
-
+    //pattern for moving platforms
     bool movePlat1 = (levelPattern == 0 || levelPattern == 3 || levelPattern == 5);
     bool movePlat2 = (levelPattern == 1 || levelPattern == 3 || levelPattern == 4 || levelPattern == 5);
     bool movePlat3 = (levelPattern == 2 || levelPattern == 4 || levelPattern == 5);
 
-    // --- PLATFORM 1 ---
     if (movePlat1)
     {
-        plat1.invalidate(); // Xóa cũ
+        plat1.invalidate();
 
         int nextX1 = plat1.getX() + (plat1Direction * currentSpeed);
 
-        // Check biên
         if (nextX1 <= 0)
         {
             nextX1 = 0;
-            plat1Direction = 1; // Đổi chiều sang phải
+            plat1Direction = 1;
         }
         else if (nextX1 >= SCREEN_WIDTH - plat1.getWidth())
         {
             nextX1 = SCREEN_WIDTH - plat1.getWidth();
-            plat1Direction = -1; // Đổi chiều sang trái
+            plat1Direction = -1;
         }
 
         plat1.setX(nextX1);
-        plat1.invalidate(); // Vẽ mới
+        plat1.invalidate();
     }
 
-    // --- PLATFORM 2 ---
     if (movePlat2)
     {
-        plat2.invalidate(); // Xóa cũ
+        plat2.invalidate();
 
         int nextX2 = plat2.getX() + (plat2Direction * currentSpeed);
 
-        // Check biên
         if (nextX2 <= 0)
         {
             nextX2 = 0;
-            plat2Direction = 1; // Đổi chiều sang phải
+            plat2Direction = 1;
         }
         else if (nextX2 >= SCREEN_WIDTH - plat2.getWidth())
         {
             nextX2 = SCREEN_WIDTH - plat2.getWidth();
-            plat2Direction = -1; // Đổi chiều sang trái
+            plat2Direction = -1;
         }
 
         plat2.setX(nextX2);
-        plat2.invalidate(); // Vẽ mới
+        plat2.invalidate(); 
     }
 
-    // --- PLATFORM 3 ---
     if (movePlat3)
     {
-        plat3.invalidate(); // Xóa cũ
+        plat3.invalidate();
 
         int nextX3 = plat3.getX() + (plat3Direction * currentSpeed);
 
-        // Check biên
+
         if (nextX3 <= 0)
         {
             nextX3 = 0;
@@ -448,7 +397,7 @@ void Screen1View::updateMovingPlatforms()
         }
 
         plat3.setX(nextX3);
-        plat3.invalidate(); // Vẽ mới
+        plat3.invalidate(); 
     }
 }
 
@@ -457,7 +406,6 @@ void Screen1View::checkCollision()
 {
     if (gameOver) return;
 
-    // Chỉ check khi đang rơi xuống (vY > 0)
     if (vY > 0)
     {
         Drawable* platforms[] = { &plat0, &plat1, &plat2, &plat3 };
@@ -472,19 +420,16 @@ void Screen1View::checkCollision()
             int pW = platforms[i]->getWidth();
             int pH = platforms[i]->getHeight();
 
-            // Va chạm chân doodle với mặt trên platform
+            // Collide with a platform
             if (doodleBottom >= pY && doodleBottom <= (pY + pH + 10) &&
                 doodleCenterX >= pX && doodleCenterX <= (pX + pW))
             {
-                // 1. Nảy lên
+                // Jump
                 vY = JUMP_FORCE;
 
-                // 2. Kêu bíp
+                // buzzer
                 HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
                 buzzerFrameCount = 3;
-
-                // QUAN TRỌNG: Không cộng điểm ở đây nữa để tránh farm điểm tại chỗ
-
                 break;
             }
         }
@@ -494,23 +439,13 @@ void Screen1View::checkCollision()
 void Screen1View::checkHeadCollision()
 {
     if (gameOver) return;
-
-    // Chỉ kiểm tra khi nhân vật đang bay lên (vận tốc âm)
     if (vY < 0)
     {
         Drawable* platforms[] = { &plat0, &plat1, &plat2, &plat3 };
 
-        // --- TÙY CHỈNH ĐỘ CHÍNH XÁC (HITBOX) ---
-
-        // OFFSET_Y: Số pixel trong suốt từ mép trên ảnh đến chỏm đầu/mũ nhân vật.
-        // Tăng số này lên nếu bạn thấy nó va chạm quá sớm (còn cách xa đã đụng).
-        // Giảm đi nếu thấy đầu lún sâu vào gạch mới đụng.
         const int HEAD_OFFSET_Y = 10;
-
-        // OFFSET_X: Thu hẹp chiều ngang một chút để vai không bị vướng khi đi sát mép
         const int SHOULDER_OFFSET_X = 5;
 
-        // Tính toán toạ độ va chạm thực tế (Hitbox)
         int doodleRealTop = (int)dY + HEAD_OFFSET_Y;
         int doodleRealLeft = (int)dX + SHOULDER_OFFSET_X;
         int doodleRealRight = (int)dX + doodle.getWidth() - SHOULDER_OFFSET_X;
@@ -523,31 +458,22 @@ void Screen1View::checkHeadCollision()
             int pH = platforms[i]->getHeight();
             int pBottom = pY + pH;
 
-            // ĐIỀU KIỆN VA CHẠM MỚI:
-            // 1. Y: Đỉnh đầu thực tế nằm trong vùng đáy của platform
-            //    Ta cho phép một khoảng "xuyên thấu" nhỏ (khoảng 15px từ đáy lên)
-            //    để đảm bảo phát hiện va chạm kịp thời nhưng không bắt lỗi khi đã nhảy vượt qua.
-            // 2. X: Chiều ngang nhân vật nằm trong phạm vi chiều ngang platform
-
-            bool isHittingHead = (doodleRealTop <= pBottom) &&          // Đầu đã chạm hoặc vượt qua đáy
-                                 (doodleRealTop >= (pBottom - 15));     // Nhưng chưa vượt quá xa (tránh kẹt khi đã nhảy lên trên)
+            bool isHittingHead = (doodleRealTop <= pBottom) &&        
+                                 (doodleRealTop >= (pBottom - 15));   
 
             bool isHorizontalOverlap = (doodleRealRight >= pX) && (doodleRealLeft <= (pX + pW));
 
             if (isHittingHead && isHorizontalOverlap)
             {
-                // Xử lý va chạm
-                vY = 0; // Dừng bay lên ngay lập tức
+                vY = 0;
 
-                // Đẩy nhân vật xuống đúng vị trí dưới đáy platform (trừ đi offset đã cộng)
-                // Cộng thêm 1px để tách hẳn ra khỏi platform
+
                 dY = pBottom - HEAD_OFFSET_Y + 1;
 
-                // Hiệu ứng âm thanh
                 HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-                buzzerFrameCount = 2; // Kêu ngắn
+                buzzerFrameCount = 2; 
 
-                break; // Đã chạm 1 cái thì dừng check
+                break;
             }
         }
     }
@@ -555,61 +481,52 @@ void Screen1View::checkHeadCollision()
 
 void Screen1View::updateScore()
 {
-    // Hàm này chỉ cập nhật hiển thị UI
-    // Điểm được cộng trong updatePhysics() khi qua level mới
-    textArea1.invalidate(); // Xóa số cũ
+    textArea1.invalidate();
     Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE, "%d", score);
     textArea1.resizeToCurrentText();
-    textArea1.invalidate(); // Vẽ số mới
+    textArea1.invalidate(); 
 }
 
 void Screen1View::updateLava()
 {
     if (gameOver) return;
 
-    // Nếu lavaLevel nhỏ hơn 2 level so với levelCount → Lava catch up
-    if (lavaLevel < levelCount - 1)
+    //Lava catch up
+    if (lavaLevel < levelCount - 2)
     {
         lavaLevel++;
-        lavaHeight = 0; // Reset lava height khi lên level mới
+        lavaHeight = 0;
     }
 
-    // Tốc độ lava tăng theo level (chậm hơn ban đầu, tăng dần)
-    // Base speed = 1, tăng thêm 1 mỗi 5 level
     int currentLavaSpeed = 1 + (levelCount / 5);
     
-    // Delay trước khi lava bắt đầu dâng
+    //Delay
     if (lavaDelayCounter > 0)
     {
         lavaDelayCounter--;
     }
     else
     {
-        // Tăng lava height theo thời gian (chậm hơn - chỉ tăng mỗi vài frame)
         static int lavaFrameCounter = 0;
         lavaFrameCounter++;
-        if (lavaFrameCounter >= 3) // Tăng mỗi 3 frame
+        if (lavaFrameCounter >= 3) 
         {
             lavaFrameCounter = 0;
             lavaHeight += currentLavaSpeed;
         }
     }
 
-    // Nếu lava đạt max → reset và tăng lava level
     if (lavaHeight >= MAX_LAVA_HEIGHT)
     {
         lavaHeight = 0;
         lavaLevel++;
     }
 
-    // Chỉ render lava khi player đang ở cùng level với lava
     if (levelCount == lavaLevel)
     {
-        // Hiện lava với độ cao tương ứng
         lava.setVisible(true);
         lava.invalidate();
 
-        // Đặt lava từ đáy màn hình lên
         int lavaY = SCREEN_HEIGHT - lavaHeight;
         lava.setY(lavaY);
         lava.setHeight(lavaHeight);
@@ -618,7 +535,6 @@ void Screen1View::updateLava()
     }
     else
     {
-        // Ẩn lava khi không cùng level
         lava.setVisible(false);
         lava.invalidate();
     }
@@ -628,22 +544,18 @@ void Screen1View::checkLavaCollision()
 {
     if (gameOver) return;
 
-    // Chỉ check va chạm khi lava đang hiển thị (cùng level)
     if (levelCount != lavaLevel) return;
 
-    // Tọa độ đáy chân doodle
     int doodleBottom = (int)dY + doodle.getHeight();
 
-    // Tọa độ đỉnh lava
     int lavaTop = SCREEN_HEIGHT - lavaHeight;
 
-    // Nếu chân doodle chạm hoặc chìm vào lava → Bắt đầu animation chết
     if (doodleBottom >= lavaTop)
     {
         if (!gameOverAnimating)
         {
             gameOverAnimating = true;
-            vY = JUMP_FORCE * 0.7f; // Nhảy lên một đoạn trước khi rơi
+            vY = JUMP_FORCE * 0.7f;
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
             buzzerFrameCount = 30;
         }
@@ -652,16 +564,13 @@ void Screen1View::checkLavaCollision()
 
 void Screen1View::handleGameOverAnimation()
 {
-    // Áp dụng trọng lực cho animation rơi
     vY += GRAVITY;
     dY += vY;
 
-    // Cập nhật vị trí nhân vật
     doodle.invalidate();
     doodle.setXY((int)dX, (int)dY);
     doodle.invalidate();
 
-    // Xử lý còi chip
     if (buzzerFrameCount > 0)
     {
         buzzerFrameCount--;
@@ -671,40 +580,31 @@ void Screen1View::handleGameOverAnimation()
         }
     }
 
-    // Khi nhân vật rơi khỏi màn hình → chuyển sang Screen2
     if (dY > SCREEN_HEIGHT + 50)
     {
         gameOver = true;
         gameOverAnimating = false;
-
-        // Cập nhật highscore nếu score cao hơn
         if (score > Model::highScore)
         {
             Model::highScore = score;
         }
-
-        // Chuyển sang Screen2 (Game Over Screen)
-        // LƯU Ý: Cần generate Screen2 trong TouchGFX Designer trước!
         static_cast<FrontendApplication*>(Application::getInstance())->gotoScreen2ScreenNoTransition();
     }
 }
 
-// --- SHOOTING & MONSTER IMPLEMENTATION ---
-
+//shooting
 void Screen1View::shootBullet()
 {
-    // Cooldown để tránh bắn liên tục
+    // Cooldown for bullets
     if (bulletCooldown > 0) return;
 
-    // Tìm viên đạn chưa active
+    // Find free bullet
     for (int i = 0; i < 2; i++) {
         if (!bullets[i].active) {
             bullets[i].active = true;
-            bullets[i].x = dX + doodle.getWidth() / 2 - 5; // Giữa Doodle
+            bullets[i].x = dX + doodle.getWidth() / 2 - 5;
             bullets[i].y = dY;
-            bulletCooldown = 20; // 20 frame cooldown
-            
-            // Sound
+            bulletCooldown = 20; 
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
             buzzerFrameCount = 2;
             break;
@@ -725,17 +625,15 @@ void Screen1View::updateBullets()
         }
     }
 
-    // Update visual bullet1 - Invalidate TRƯỚC khi thay đổi
-    bullet1.invalidate(); // Xóa vị trí cũ
+    bullet1.invalidate(); 
     if (bullets[0].active) {
         bullet1.setXY((int)bullets[0].x, (int)bullets[0].y);
         bullet1.setVisible(true);
     } else {
         bullet1.setVisible(false);
     }
-    bullet1.invalidate(); // Vẽ vị trí mới
+    bullet1.invalidate();
 
-    // Update visual bullet2
     bullet2.invalidate();
     if (bullets[1].active) {
         bullet2.setXY((int)bullets[1].x, (int)bullets[1].y);
@@ -748,10 +646,6 @@ void Screen1View::updateBullets()
 
 void Screen1View::updateMonster()
 {
-    // Monster chỉ xuất hiện từ level 3 trở lên, mỗi 3 level spawn 1 lần
-    // Level 3, 6, 9, 12... sẽ có monster
-    
-    // Nếu đang ở level < 3 và có monster active -> ẩn nó đi
     if (levelCount < 3) {
         if (monster.active) {
             imp.invalidate();
@@ -762,25 +656,20 @@ void Screen1View::updateMonster()
         return;
     }
 
-    // Kiểm tra spawn: level chia hết cho 3 VÀ chưa active VÀ chưa bị bắn chết ở level này
     bool shouldSpawn = (levelCount % 3 == 0) && !monster.active && (monsterKilledAtLevel != levelCount);
 
     if (shouldSpawn) {
         monster.active = true;
         lastMonsterLevel = levelCount;
 
-        // Quyết định loại di chuyển dựa trên level
-        // level 3,9,15... -> Ngang (type 0), level 6,12,18... -> Dọc (type 1)
         monster.moveType = (levelCount / 3) % 2;
 
         if (monster.moveType == 0) {
-            // Bay Ngang
             monster.x = 0;
             monster.y = 50 + (levelCount % 100);
             monster.vX = 2 + (levelCount / 6);
             monster.vY = 0;
         } else {
-            // Bay Dọc
             monster.x = 50 + (levelCount % 150);
             monster.y = 0;
             monster.vX = 0;
@@ -788,21 +677,16 @@ void Screen1View::updateMonster()
         }
     }
 
-    // Di chuyển monster
     if (monster.active) {
-        // Invalidate TRƯỚC khi di chuyển (để xóa vị trí cũ)
         imp.invalidate();
         
         monster.x += monster.vX;
         monster.y += monster.vY;
-
-        // Bay Ngang: Bounce
         if (monster.moveType == 0) {
             if (monster.x <= 0 || monster.x >= SCREEN_WIDTH - MONSTER_WIDTH) {
                 monster.vX = -monster.vX;
             }
         }
-        // Bay Dọc: Reset khi xuống đáy
         else {
             if (monster.y > SCREEN_HEIGHT) {
                 monster.active = false;
@@ -811,7 +695,7 @@ void Screen1View::updateMonster()
 
         imp.setXY((int)monster.x, (int)monster.y);
         imp.setVisible(true);
-        imp.invalidate(); // Vẽ vị trí mới
+        imp.invalidate();
     } else {
         if (imp.isVisible()) {
             imp.invalidate();
@@ -827,7 +711,6 @@ void Screen1View::checkBulletMonsterCollision()
 
     for (int i = 0; i < 2; i++) {
         if (bullets[i].active) {
-            // AABB Collision
             if (bullets[i].x < monster.x + MONSTER_WIDTH &&
                 bullets[i].x + 10 > monster.x &&
                 bullets[i].y < monster.y + MONSTER_HEIGHT &&
@@ -836,8 +719,8 @@ void Screen1View::checkBulletMonsterCollision()
                 // Hit!
                 monster.active = false;
                 bullets[i].active = false;
-                monsterKilledAtLevel = levelCount;  // Ghi nhớ level đã bắn chết quái
-                score += 50;
+                monsterKilledAtLevel = levelCount;  
+                score += 200;
 
                 HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
                 buzzerFrameCount = 10;
@@ -850,13 +733,11 @@ void Screen1View::checkPlayerMonsterCollision()
 {
     if (!monster.active || gameOverAnimating) return;
 
-    // AABB Collision Doodle vs Monster
     if (dX < monster.x + MONSTER_WIDTH &&
         dX + doodle.getWidth() > monster.x &&
         dY < monster.y + MONSTER_HEIGHT &&
         dY + doodle.getHeight() > monster.y)
     {
-        // Chạm quái -> Game Over Animation
         gameOverAnimating = true;
         vY = JUMP_FORCE * 0.7f;
         HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);

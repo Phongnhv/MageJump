@@ -26,39 +26,37 @@ protected:
     int highestLevel; 
     bool gameOver;
     bool gameStarted;
-    bool gameOverAnimating; // Đang chạy animation chết
+    bool gameOverAnimating; 
     float highestY;
 
     const int SCREEN_WIDTH = 240;
     const int SCREEN_HEIGHT = 320;
 
-    // Mảng vị trí cũ (giữ nguyên)
     const int platX1[5] = {20, 100, 160, 50, 130};
     const int platX2[6] = {140, 30, 180, 70, 120, 10};
     const int platX3[7] = {60, 150, 40, 110, 170, 80, 25};
 
-    // --- CÁC BIẾN MỚI CHO MOVING PLATFORMS ---
-    int plat1Direction; // 1: Phải, -1: Trái
-    int plat2Direction; // 1: Phải, -1: Trái
-    int plat3Direction; // 1: Phải, -1: Trái
-    const int PLAT_MOVE_SPEED = 2; // Tốc độ di chuyển của Platform
+    int plat1Direction; 
+    int plat2Direction; 
+    int plat3Direction; // 1: right, -1: left
+    const int PLAT_MOVE_SPEED = 2; 
 
-    // --- CÁC BIẾN CHO LAVA ---
-    int lavaLevel;           // Level hiện tại của lava
-    int lavaHeight;          // Độ cao hiện tại của lava (0 -> MAX_LAVA_HEIGHT)
-    int lavaDelayCounter;    // Counter để delay trước khi lava bắt đầu dâng
-    const int MAX_LAVA_HEIGHT = 280;  // Độ cao tối đa của lava trước khi reset
-    const int LAVA_RISE_SPEED = 1;    // Tốc độ lava dâng lên mỗi frame
-    const int LAVA_DELAY_FRAMES = 180; // Delay 3 giây (60fps * 3) trước khi lava dâng
+    int lavaLevel;           
+    int lavaHeight;          
+    int lavaDelayCounter;    
+    const int MAX_LAVA_HEIGHT = 280; 
+    const int LAVA_RISE_SPEED = 1;    
+    const int LAVA_DELAY_FRAMES = 180;
 
+    //doodle turn state
     enum DoodleState {
-            STATE_IDLE,  // Đứng yên (Front)
-            STATE_LEFT,  // Quay trái
-            STATE_RIGHT  // Quay phải
+            STATE_IDLE,  
+            STATE_LEFT, 
+            STATE_RIGHT 
         };
-    DoodleState currentState; // Biến lưu trạng thái hiện tại
+    DoodleState currentState; 
 
-    // --- ĐẠN VÀ QUÁI ---
+
     struct Bullet {
         bool active;
         float x, y;
@@ -76,11 +74,10 @@ protected:
     };
     Monster monster;
     int lastMonsterLevel;
-    int monsterKilledAtLevel;  // Level mà quái đã bị bắn chết (không respawn)
+    int monsterKilledAtLevel;  
     const float MONSTER_WIDTH = 30;
     const float MONSTER_HEIGHT = 30;
 
-    // --- HÀM ---
     void checkInput();
     void updatePhysics();
     void checkCollision();
@@ -88,20 +85,20 @@ protected:
     void resetLevel();
     void updateScore();
 
-    // Hàm mới xử lý platform di chuyển
+    //moving platform
     void updateMovingPlatforms();
 
-    // Hàm xử lý Lava
+    // lava
     void updateLava();
     void checkLavaCollision();
 
-    //Hàm thay đổi ảnh
+    //doodle image
     void updateDoodleImage(DoodleState newState);
     
-    // Hàm xử lý game over animation
+    // game over animation
     void handleGameOverAnimation();
 
-    // Hàm xử lý đạn và quái
+    // bullet and monster
     void shootBullet();
     void updateBullets();
     void updateMonster();

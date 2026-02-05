@@ -13,7 +13,6 @@ void Screen2View::setupScreen()
 {
     Screen2ViewBase::setupScreen();
     
-    // Hiển thị highscore
     Unicode::snprintf(highScoreBuffer, HIGHSCORE_SIZE, "%d", Model::highScore);
     highScore.resizeToCurrentText();
     highScore.invalidate();
@@ -26,10 +25,8 @@ void Screen2View::tearDownScreen()
 
 void Screen2View::handleTickEvent()
 {
-    // Nhấn PC13 để chơi lại
     if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET)
     {
-        // Chuyển về Screen1 để chơi lại
         static_cast<FrontendApplication*>(Application::getInstance())->gotoScreen1ScreenNoTransition();
     }
 }
