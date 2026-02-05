@@ -40,6 +40,13 @@ protected:
     int plat3Direction; // 1: Phải, -1: Trái
     const int PLAT_MOVE_SPEED = 2; // Tốc độ di chuyển của Platform
 
+    enum DoodleState {
+            STATE_IDLE,  // Đứng yên (Front)
+            STATE_LEFT,  // Quay trái
+            STATE_RIGHT  // Quay phải
+        };
+    DoodleState currentState; // Biến lưu trạng thái hiện tại
+
     // --- HÀM ---
     void checkInput();
     void updatePhysics();
@@ -50,6 +57,9 @@ protected:
 
     // Hàm mới xử lý platform di chuyển
     void updateMovingPlatforms();
+
+    //Hàm thay đổi ảnh
+    void updateDoodleImage(DoodleState newState); // Hàm thay đổi ảnh
 };
 
 #endif // SCREEN1VIEW_HPP

@@ -1,6 +1,7 @@
 #include <gui/screen1_screen/Screen1View.hpp>
 #include <touchgfx/Unicode.hpp>
 #include "main.h" // Chứa định nghĩa GPIO
+#include <images/BitmapDatabase.hpp>
 
 Screen1View::Screen1View()
 {
@@ -21,6 +22,8 @@ void Screen1View::setupScreen()
     vY = 0;
     highestY = dY;
     buzzerFrameCount = 0;
+    currentState = STATE_IDLE;
+	doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
 
     // Reset màn chơi
     resetLevel();
@@ -119,20 +122,66 @@ void Screen1View::handleTickEvent()
     }
 }
 
+void Screen1View::updateDoodleImage(DoodleState newState)
+{
+    // Chỉ thực hiện thay đổi khi trạng thái mới KHÁC trạng thái cũ
+    if (currentState != newState)
+    {
+        currentState = newState;
+
+        // 1. Xóa hình cũ
+        doodle.invalidate();
+
+        // 2. Set Bitmap mới dựa trên ID
+        switch (currentState)
+        {
+        case STATE_LEFT:
+            doodle.setBitmap(touchgfx::Bitmap(BITMAP_LEFT_ID));
+            break;
+
+        case STATE_RIGHT:
+            doodle.setBitmap(touchgfx::Bitmap(BITMAP_RIGHT_ID));
+            break;
+
+        case STATE_IDLE:
+        default:
+            doodle.setBitmap(touchgfx::Bitmap(BITMAP_FRONT_ID));
+            break;
+        }
+
+        // 3. Cập nhật kích thước Widget theo ảnh mới
+        doodle.setWidth(doodle.getBitmap().getWidth());
+        doodle.setHeight(doodle.getBitmap().getHeight());
+
+        // 4. Vẽ hình mới
+        doodle.invalidate();
+    }
+}
+
 void Screen1View::checkInput()
 {
     if (gameOver) return;
+    bool isMoving = false;
 
     // --- DI CHUYỂN NGANG ---
     if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_5) == GPIO_PIN_RESET) // Nút Trái
     {
         dX -= MOVE_SPEED;
+        updateDoodleImage(STATE_LEFT); // Chuyển sang ảnh quay trái
+		isMoving = true;
     }
 
-    if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_4) == GPIO_PIN_RESET) // Nút Phải
+    else if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_4) == GPIO_PIN_RESET) // Nút Phải
     {
         dX += MOVE_SPEED;
+        updateDoodleImage(STATE_RIGHT); // Chuyển sang ảnh quay phải
+		isMoving = true;
     }
+
+    if (!isMoving)
+	{
+		updateDoodleImage(STATE_IDLE);
+	}
 
     // Giới hạn màn hình ngang
     if (dX < 0) dX = 0;
