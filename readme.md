@@ -3,10 +3,10 @@
     <img src="TouchGFX/assets/images/front.png" alt="Logo" width="80" height="80">
   </a>
 
-  <h3 align="center">MAGE JUMP GAME PROJECT</h3>
+  <h3 align="center">DỰ ÁN GAME MAGE JUMP</h3>
 
   <p align="center">
-    Making Doodle Jump-style game on STM32F429IZIT6-DISC0 card with TouchGFX
+    Xây dựng game nhảy lên platform trên STM32F429IZIT6-DISC0 với TouchGFX
     <br/>
     <br/>
   </p>
@@ -18,26 +18,25 @@
 
 </p>
 
-## Table Of Contents
+## Mục lục
 
-* [About the Project](#about-the-project)
-* [Built With](#built-with)
-* [Getting Started](#getting-started)
-  * [Prerequisites](#prerequisites)
-  * [Installation](#installation)
-* [Usage](#usage)
-* [Roadmap](#roadmap)
-* [Contributing](#contributing)
-* [Authors](#authors)
-* [Acknowledgements](#acknowledgements)
+* [Giới thiệu dự án](#giới-thiệu-dự-án)
+* [Công nghệ sử dụng](#công-nghệ-sử-dụng)
+* [Bắt đầu](#bắt-đầu)
+  * [Yêu cầu](#yêu-cầu)
+  * [Cài đặt](#cài-đặt)
+* [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng)
+* [Lộ trình phát triển](#lộ-trình-phát-triển)
+* [Đóng góp](#đóng-góp)
+* [Tác giả](#tác-giả)
 
-## About The Project
+## Giới thiệu dự án
 
-[![Demo Video](https://drive.google.com/thumbnail?id=11i-x2O48QmsQ-yK6DkZJ-i8XNV9usSJf)](https://drive.google.com/file/d/11i-x2O48QmsQ-yK6DkZJ-i8XNV9usSJf/view?usp=sharing)
+[![Video Demo](https://drive.google.com/thumbnail?id=11i-x2O48QmsQ-yK6DkZJ-i8XNV9usSJf)](https://drive.google.com/file/d/11i-x2O48QmsQ-yK6DkZJ-i8XNV9usSJf/view?usp=sharing)
 
-![Screen Shot](123123.png)
+![Ảnh chụp màn hình](123123.png)
 
-Mage Jump is a Doodle Jump-inspired platformer game running on the STM32F429I-DISCO development board. The player controls a mage character who must jump between platforms while avoiding rising lava and defeating monsters.
+Mage Jump là game nhảy platform lấy cảm hứng từ Doodle Jump, chạy trên board phát triển STM32F429I-DISCO. Người chơi điều khiển nhân vật mage nhảy lên các platform, tránh lava đang dâng lên và tiêu diệt quái vật.
 
 ## Báo cáo
 
@@ -227,8 +226,8 @@ void Screen2View::handleTickEvent()
 ##### **e) Monster (Imp)**
 - **Xuất hiện:** Khi `levelCount >= 3` và `levelCount % 3 == 0`.
 - **Di chuyển:**
-  - `moveType = 0` (Horizontal): Monster di chuyển ngang, đổi hướng khi chạm cạnh màn hình.
-  - `moveType = 1` (Vertical): Monster di chuyển từ trên xuống dưới, biến mất khi ra khỏi màn hình.
+  - `moveType = 0` (Ngang): Monster di chuyển ngang, đổi hướng khi chạm cạnh màn hình.
+  - `moveType = 1` (Dọc): Monster di chuyển từ trên xuống dưới, biến mất khi ra khỏi màn hình.
 - **Tốc độ:** `2 + (levelCount / 6)`, tăng dần theo level.
 
 ##### **f) Bắn đạn**
@@ -248,102 +247,98 @@ void Screen2View::handleTickEvent()
 - **Ngô Đức Chung:** Phụ trách triển khai logic game.
 - **Nguyễn Hoàng Vĩnh Phong:** Thiết kế giao diện TouchGFX.
 
-### Course Information
+### Thông tin môn học
 
-- Embedded Systems Assignment (Semester 20251) - HUST
-- Topic: Mage Jump Game
+- Bài tập lớn Hệ nhúng (Học kỳ 20251) - HUST
+- Chủ đề: Game Mage Jump
 
-### Game Logic
+### Logic game
 
-- **Start screen:** Press PC13 to start the game.
-- **In-game controls:**
-  - PC4: Move right
-  - PC5: Move left
-  - PC13: Shoot bullet (to kill monsters)
-- **Scoring:**
-  - +100 points when reaching a new level
-  - +200 points when killing a monster
-- **Game over conditions:**
-  - Touching the rising lava
-  - Colliding with a monster
-  - Falling off screen at level 1
+- **Màn hình bắt đầu:** Nhấn PC13 để bắt đầu game.
+- **Điều khiển trong game:**
+  - PC4: Di chuyển sang phải
+  - PC5: Di chuyển sang trái
+  - PC13: Bắn đạn (tiêu diệt quái vật)
+- **Tính điểm:**
+  - +100 điểm khi lên level mới
+  - +200 điểm khi tiêu diệt quái vật
+- **Điều kiện Game Over:**
+  - Chạm lava đang dâng lên
+  - Va chạm quái vật
+  - Rơi khỏi màn hình ở level 1
 
-## Built With
+## Công nghệ sử dụng
 
-The technologies used during the project are as follows:
+Các công nghệ được sử dụng trong dự án:
 
 * [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html)
 * [TouchGFX](https://www.st.com/en/development-tools/touchgfxdesigner.html)
 
-## Getting Started
+## Bắt đầu
 
-I will explain how to load the project onto your own board here.
+Hướng dẫn nạp dự án vào board của bạn.
 
-### Prerequisites
+### Yêu cầu
 
-You should have STM32CubeIDE and TouchGFX installed on your computer.
-The links have been provided in the [Built With](#built-with) section.
+Bạn cần cài đặt STM32CubeIDE và TouchGFX trên máy tính.
+Các link tải đã được cung cấp ở phần [Công nghệ sử dụng](#công-nghệ-sử-dụng).
 
 > **Lưu ý:** Dự án yêu cầu **TouchGFX 4.22.1** để build và chạy đúng.
 
-### Installation
+### Cài đặt
 
-Clone the repo
+Clone repo
 
 ```sh
 git clone https://github.com/Phongnhv/MageJump.git
 ```
 
-### Hardware Setup
+### Thiết lập phần cứng
 
-1. **Button connections:**
-   - **PC13** (User Button): Built-in on STM32F429I-DISCO
-   - **PC4**: External button, one pin to GND, opposite pin to PC4
-   - **PC5**: External button, one pin to GND, opposite pin to PC5
+1. **Kết nối nút nhấn:**
+   - **PC13** (User Button): Có sẵn trên STM32F429I-DISCO
+   - **PC4**: Nút nhấn ngoài, một chân nối GND, chân đối diện nối PC4
+   - **PC5**: Nút nhấn ngoài, một chân nối GND, chân đối diện nối PC5
 
-2. **Buzzer connection:**
-   - **+** pin → 3.3V
-   - **-** pin → PC3
+2. **Kết nối Buzzer:**
+   - Chân **+** → 3.3V
+   - Chân **-** → PC3
 
-## Usage
+## Hướng dẫn sử dụng
 
-After downloading the project to your computer, navigate to the 'STM32CubeIDE' folder inside the project folder and open the '.cproject' file with STM32CubeIDE. Once you have opened the project in the IDE, you can load it onto your STM32F429IZIT6-DISC0 board through the IDE.
+Sau khi tải dự án về máy, vào thư mục 'STM32CubeIDE' và mở file '.cproject' bằng STM32CubeIDE. Sau khi mở dự án trong IDE, bạn có thể nạp vào board STM32F429IZIT6-DISC0 thông qua IDE.
 
-### How to Run (Quick Steps)
+### Các bước chạy nhanh
 
-1. Open `STM32CubeIDE/.cproject` in STM32CubeIDE.
-2. Build the project (Debug configuration is fine).
-3. Connect the STM32F429I-DISCO board via ST-LINK USB.
-4. Click **Debug** or **Run** to flash and start.
+1. Mở `STM32CubeIDE/.cproject` trong STM32CubeIDE.
+2. Build dự án (cấu hình Debug là được).
+3. Kết nối board STM32F429I-DISCO qua cáp USB ST-LINK.
+4. Nhấn **Debug** hoặc **Run** để nạp và chạy.
 
-### Game Controls
+### Điều khiển game
 
-| Button | Action |
-|--------|--------|
-| PC13| Start game / Shoot bullet |
-| PC4 | Move right |
-| PC5 | Move left |
+| Nút | Chức năng |
+|-----|-----------|
+| PC13 | Bắt đầu game / Bắn đạn |
+| PC4 | Di chuyển sang phải |
+| PC5 | Di chuyển sang trái |
 
-## Roadmap
+## Đóng góp
 
-See the [open issues](https://github.com/Phongnhv/MageJump/issues) for a list of proposed features (and known issues).
+* Nếu bạn có đề xuất thêm hoặc bớt tính năng, hãy [tạo issue](https://github.com/Phongnhv/MageJump/issues/new) để thảo luận.
+* Vui lòng kiểm tra chính tả và ngữ pháp.
+* Tạo PR riêng cho từng đề xuất.
 
-### Planned Features
-- [ ] Power-ups (spring, jetpack)
-- [ ] Breaking platforms
-- [ ] Sound effects with different tones
-- [ ] Save high score to Flash memory
+### Tạo Pull Request
 
-## Contributing
+1. Fork dự án
+2. Tạo Feature Branch (`git checkout -b feature/TinhNangMoi`)
+3. Commit thay đổi (`git commit -m 'Thêm tính năng mới'`)
+4. Push lên Branch (`git push origin feature/TinhNangMoi`)
+5. Mở Pull Request
 
-* If you have suggestions for adding or removing features, feel free to [open an issue](https://github.com/Phongnhv/MageJump/issues/new) to discuss it.
-* Please make sure you check your spelling and grammar.
-* Create individual PR for each suggestion.
+## Tác giả
 
-### Creating A Pull Request
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+* [Đoàn Duy Tùng](https://github.com/ihbkaiser) - *Phát triển logic game*
+* [Ngô Đức Chung](https://github.com/ngoduchung) - *Phát triển logic game*
+* [Nguyễn Hoàng Vĩnh Phong](https://github.com/Phongnhv) - *Thiết kế UI/UX*
