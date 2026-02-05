@@ -475,6 +475,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_SpaceBg.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/image_firebold.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_firebold.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/image_front.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_front.cpp</locationURI>
@@ -483,6 +488,11 @@
 			<name>Application/User/generated/image_goodly-2x.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_goodly-2x.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/image_imp.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_imp.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/image_lava.cpp</name>

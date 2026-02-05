@@ -58,6 +58,28 @@ protected:
         };
     DoodleState currentState; // Biến lưu trạng thái hiện tại
 
+    // --- ĐẠN VÀ QUÁI ---
+    struct Bullet {
+        bool active;
+        float x, y;
+    };
+    Bullet bullets[2];
+    int bulletCooldown;
+    bool lastPC13State;
+    const float BULLET_SPEED = 8.0f;
+
+    struct Monster {
+        bool active;
+        float x, y;
+        float vX, vY;
+        int moveType;
+    };
+    Monster monster;
+    int lastMonsterLevel;
+    int monsterKilledAtLevel;  // Level mà quái đã bị bắn chết (không respawn)
+    const float MONSTER_WIDTH = 30;
+    const float MONSTER_HEIGHT = 30;
+
     // --- HÀM ---
     void checkInput();
     void updatePhysics();
@@ -78,6 +100,13 @@ protected:
     
     // Hàm xử lý game over animation
     void handleGameOverAnimation();
+
+    // Hàm xử lý đạn và quái
+    void shootBullet();
+    void updateBullets();
+    void updateMonster();
+    void checkBulletMonsterCollision();
+    void checkPlayerMonsterCollision();
 };
 
 #endif // SCREEN1VIEW_HPP

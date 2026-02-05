@@ -38,6 +38,24 @@ void Screen1View::setupScreen()
     lava.setHeight(10);     // Ban đầu lava cao 10px
     lava.setY(SCREEN_HEIGHT - 10); // Đặt lava ở đáy
 
+    // --- INIT SHOOTING & MONSTER ---
+    for (int i = 0; i < 2; i++) {
+        bullets[i].active = false;
+        bullets[i].x = 0;
+        bullets[i].y = 0;
+    }
+    bulletCooldown = 0;
+    lastPC13State = false;
+
+    monster.active = false;
+    lastMonsterLevel = 0;
+    monsterKilledAtLevel = 0;  // Chưa bắn chết quái nào
+
+    // Ẩn widgets ban đầu
+    bullet1.setVisible(false);
+    bullet2.setVisible(false);
+    imp.setVisible(false);
+
     // Reset màn chơi
     resetLevel();
 }
@@ -135,7 +153,13 @@ void Screen1View::handleTickEvent()
     updateLava();
     checkLavaCollision();
 
-    // 6. Cập nhật điểm số (Chỉ tăng khi leo cao) - ĐÃ SỬA
+    // 6. Cập nhật Đạn và Quái
+    updateBullets();
+    updateMonster();
+    checkBulletMonsterCollision();
+    checkPlayerMonsterCollision();
+
+    // 7. Cập nhật điểm số (Chỉ tăng khi leo cao)
     updateScore();
 
     // 7. Cập nhật hiển thị nhân vật
@@ -225,8 +249,11 @@ void Screen1View::checkInput()
     if (dX < 0) dX = 0;
     else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
 
-    // --- NÚT BẮT ĐẦU GAME (PC13 - Active Low) ---
-    if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET)
+    // --- NÚT BẮT ĐẦU GAME / BẮN ĐẠN (PC13 - Active Low, Pull-Up) ---
+    bool currentPC13 = (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_13) == GPIO_PIN_RESET);
+    
+    // Detect nhấn mới (falling edge: từ không nhấn -> nhấn)
+    if (currentPC13 && !lastPC13State)
     {
         if (!gameStarted)
         {
@@ -235,7 +262,13 @@ void Screen1View::checkInput()
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
             buzzerFrameCount = 5;
         }
+        else
+        {
+            // Game đang chạy -> Bắn đạn
+            shootBullet();
+        }
     }
+    lastPC13State = currentPC13;
 }
 
 void Screen1View::updatePhysics()
@@ -653,5 +686,180 @@ void Screen1View::handleGameOverAnimation()
         // Chuyển sang Screen2 (Game Over Screen)
         // LƯU Ý: Cần generate Screen2 trong TouchGFX Designer trước!
         static_cast<FrontendApplication*>(Application::getInstance())->gotoScreen2ScreenNoTransition();
+    }
+}
+
+// --- SHOOTING & MONSTER IMPLEMENTATION ---
+
+void Screen1View::shootBullet()
+{
+    // Cooldown để tránh bắn liên tục
+    if (bulletCooldown > 0) return;
+
+    // Tìm viên đạn chưa active
+    for (int i = 0; i < 2; i++) {
+        if (!bullets[i].active) {
+            bullets[i].active = true;
+            bullets[i].x = dX + doodle.getWidth() / 2 - 5; // Giữa Doodle
+            bullets[i].y = dY;
+            bulletCooldown = 20; // 20 frame cooldown
+            
+            // Sound
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            buzzerFrameCount = 2;
+            break;
+        }
+    }
+}
+
+void Screen1View::updateBullets()
+{
+    if (bulletCooldown > 0) bulletCooldown--;
+
+    for (int i = 0; i < 2; i++) {
+        if (bullets[i].active) {
+            bullets[i].y -= BULLET_SPEED;
+            if (bullets[i].y < -20) {
+                bullets[i].active = false;
+            }
+        }
+    }
+
+    // Update visual bullet1 - Invalidate TRƯỚC khi thay đổi
+    bullet1.invalidate(); // Xóa vị trí cũ
+    if (bullets[0].active) {
+        bullet1.setXY((int)bullets[0].x, (int)bullets[0].y);
+        bullet1.setVisible(true);
+    } else {
+        bullet1.setVisible(false);
+    }
+    bullet1.invalidate(); // Vẽ vị trí mới
+
+    // Update visual bullet2
+    bullet2.invalidate();
+    if (bullets[1].active) {
+        bullet2.setXY((int)bullets[1].x, (int)bullets[1].y);
+        bullet2.setVisible(true);
+    } else {
+        bullet2.setVisible(false);
+    }
+    bullet2.invalidate();
+}
+
+void Screen1View::updateMonster()
+{
+    // Monster chỉ xuất hiện từ level 3 trở lên, mỗi 3 level spawn 1 lần
+    // Level 3, 6, 9, 12... sẽ có monster
+    
+    // Nếu đang ở level < 3 và có monster active -> ẩn nó đi
+    if (levelCount < 3) {
+        if (monster.active) {
+            imp.invalidate();
+            monster.active = false;
+            imp.setVisible(false);
+            imp.invalidate();
+        }
+        return;
+    }
+
+    // Kiểm tra spawn: level chia hết cho 3 VÀ chưa active VÀ chưa bị bắn chết ở level này
+    bool shouldSpawn = (levelCount % 3 == 0) && !monster.active && (monsterKilledAtLevel != levelCount);
+
+    if (shouldSpawn) {
+        monster.active = true;
+        lastMonsterLevel = levelCount;
+
+        // Quyết định loại di chuyển dựa trên level
+        // level 3,9,15... -> Ngang (type 0), level 6,12,18... -> Dọc (type 1)
+        monster.moveType = (levelCount / 3) % 2;
+
+        if (monster.moveType == 0) {
+            // Bay Ngang
+            monster.x = 0;
+            monster.y = 50 + (levelCount % 100);
+            monster.vX = 2 + (levelCount / 6);
+            monster.vY = 0;
+        } else {
+            // Bay Dọc
+            monster.x = 50 + (levelCount % 150);
+            monster.y = 0;
+            monster.vX = 0;
+            monster.vY = 2 + (levelCount / 6);
+        }
+    }
+
+    // Di chuyển monster
+    if (monster.active) {
+        // Invalidate TRƯỚC khi di chuyển (để xóa vị trí cũ)
+        imp.invalidate();
+        
+        monster.x += monster.vX;
+        monster.y += monster.vY;
+
+        // Bay Ngang: Bounce
+        if (monster.moveType == 0) {
+            if (monster.x <= 0 || monster.x >= SCREEN_WIDTH - MONSTER_WIDTH) {
+                monster.vX = -monster.vX;
+            }
+        }
+        // Bay Dọc: Reset khi xuống đáy
+        else {
+            if (monster.y > SCREEN_HEIGHT) {
+                monster.active = false;
+            }
+        }
+
+        imp.setXY((int)monster.x, (int)monster.y);
+        imp.setVisible(true);
+        imp.invalidate(); // Vẽ vị trí mới
+    } else {
+        if (imp.isVisible()) {
+            imp.invalidate();
+            imp.setVisible(false);
+            imp.invalidate();
+        }
+    }
+}
+
+void Screen1View::checkBulletMonsterCollision()
+{
+    if (!monster.active) return;
+
+    for (int i = 0; i < 2; i++) {
+        if (bullets[i].active) {
+            // AABB Collision
+            if (bullets[i].x < monster.x + MONSTER_WIDTH &&
+                bullets[i].x + 10 > monster.x &&
+                bullets[i].y < monster.y + MONSTER_HEIGHT &&
+                bullets[i].y + 10 > monster.y)
+            {
+                // Hit!
+                monster.active = false;
+                bullets[i].active = false;
+                monsterKilledAtLevel = levelCount;  // Ghi nhớ level đã bắn chết quái
+                score += 50;
+
+                HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+                buzzerFrameCount = 10;
+            }
+        }
+    }
+}
+
+void Screen1View::checkPlayerMonsterCollision()
+{
+    if (!monster.active || gameOverAnimating) return;
+
+    // AABB Collision Doodle vs Monster
+    if (dX < monster.x + MONSTER_WIDTH &&
+        dX + doodle.getWidth() > monster.x &&
+        dY < monster.y + MONSTER_HEIGHT &&
+        dY + doodle.getHeight() > monster.y)
+    {
+        // Chạm quái -> Game Over Animation
+        gameOverAnimating = true;
+        vY = JUMP_FORCE * 0.7f;
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+        buzzerFrameCount = 30;
     }
 }

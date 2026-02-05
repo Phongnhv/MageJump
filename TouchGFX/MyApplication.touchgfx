@@ -92,6 +92,36 @@
             "Pressed": "__generated\\alternate_theme_images_widgets_button_regular_height_50_medium_rounded_pressed.png",
             "Released": "__generated\\alternate_theme_images_widgets_button_regular_height_50_medium_rounded_normal.png",
             "Preset": "alternate_theme\\presets\\button\\regular\\height_50\\medium_rounded_normal.json"
+          },
+          {
+            "Type": "ScalableImage",
+            "Name": "bullet2",
+            "X": -56,
+            "Y": 254,
+            "Width": 22,
+            "Height": 36,
+            "Filename": "firebold.png",
+            "ScalingAlgorithm": "Nearest-neighbor"
+          },
+          {
+            "Type": "ScalableImage",
+            "Name": "bullet1",
+            "X": -78,
+            "Y": 195,
+            "Width": 22,
+            "Height": 39,
+            "Filename": "firebold.png",
+            "ScalingAlgorithm": "Nearest-neighbor"
+          },
+          {
+            "Type": "ScalableImage",
+            "Name": "imp",
+            "X": -152,
+            "Y": 140,
+            "Width": 54,
+            "Height": 54,
+            "Filename": "imp.png",
+            "ScalingAlgorithm": "Nearest-neighbor"
           }
         ],
         "Interactions": [
