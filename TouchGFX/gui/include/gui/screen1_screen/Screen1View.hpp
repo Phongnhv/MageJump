@@ -24,6 +24,7 @@ protected:
     int buzzerFrameCount;
     int score;
     int levelCount;
+    int highestLevel; // Level cao nhất đã đạt được (để tính điểm)
     bool gameOver;
     float highestY;
 
@@ -37,6 +38,7 @@ protected:
 
     // --- CÁC BIẾN MỚI CHO MOVING PLATFORMS ---
     int plat1Direction; // 1: Phải, -1: Trái
+    int plat2Direction; // 1: Phải, -1: Trái
     int plat3Direction; // 1: Phải, -1: Trái
     const int PLAT_MOVE_SPEED = 2; // Tốc độ di chuyển của Platform
 

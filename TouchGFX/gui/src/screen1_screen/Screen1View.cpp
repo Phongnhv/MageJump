@@ -14,6 +14,7 @@ void Screen1View::setupScreen()
     // Khởi tạo các biến Game
     score = 0;
     levelCount = 1;
+    highestLevel = 1; // Level cao nhất ban đầu là 1
     gameOver = false;
 
     // Lấy tọa độ ban đầu
@@ -65,9 +66,13 @@ void Screen1View::resetLevel()
     plat2.setXY(platX2[pattern2], plat2.getY());
     plat3.setXY(platX3[pattern3], plat3.getY());
 
-    // 5. Khởi tạo hướng di chuyển cho Level 3 (MỚI)
+    // 5. Khởi tạo hướng di chuyển - ĐẢM BẢO PLATFORMS CẠNH NHAU NGƯỢC HƯỚNG
+    // plat1 và plat2 cạnh nhau → ngược hướng
+    // plat2 và plat3 cạnh nhau → ngược hướng
+    // Pattern xen kẽ: plat1(phải) - plat2(trái) - plat3(phải)
     plat1Direction = 1;  // Plat1 đi sang phải
-    plat3Direction = -1; // Plat3 đi sang trái
+    plat2Direction = -1; // Plat2 đi sang trái (ngược plat1)
+    plat3Direction = 1;  // Plat3 đi sang phải (ngược plat2)
 
     // 6. Vẽ lại vị trí mới
     plat0.invalidate();
@@ -204,25 +209,75 @@ void Screen1View::updatePhysics()
     vY += GRAVITY;
     dY += vY;
 
-    // Qua màn mới (Bay lên đỉnh)
+    // Qua màn mới (Bay lên đỉnh) - Giữ nguyên vị trí X
     if (dY <= 0)
     {
         levelCount++;
-        score += 100; // Thưởng qua màn
+
+        // CHỈ cộng điểm khi đạt level MỚI cao hơn trước
+        if (levelCount > highestLevel)
+        {
+            highestLevel = levelCount;
+            score += 100; // Thưởng qua màn MỚI
+        }
 
         HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
         buzzerFrameCount = 15;
 
+        // Lưu vị trí X hiện tại
+        float savedX = dX;
+
+        // Reset platform positions cho level mới
         resetLevel();
+
+        // Khôi phục vị trí X và đặt doodle xuất hiện từ đáy màn hình
+        dX = savedX;
+        dY = SCREEN_HEIGHT - doodle.getHeight() - 10; // Xuất hiện gần đáy
+        vY = JUMP_FORCE; // Vẫn đang bay lên
+
+        // Giới hạn X trong màn hình
+        if (dX < 0) dX = 0;
+        else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
+
         return;
     }
 
-    // Game Over (Rơi xuống đáy)
+    // Rơi xuống đáy
     if (dY > SCREEN_HEIGHT)
     {
-        gameOver = true;
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        buzzerFrameCount = 30;
+        // Nếu đang ở level > 1 → rơi xuống level dưới
+        if (levelCount > 1)
+        {
+            levelCount--;
+
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            buzzerFrameCount = 10;
+
+            // Lưu vị trí X hiện tại
+            float savedX = dX;
+
+            // Reset platform positions cho level dưới
+            resetLevel();
+
+            // Khôi phục vị trí X và đặt doodle xuất hiện từ trên màn hình
+            dX = savedX;
+            dY = 10; // Xuất hiện gần đỉnh màn hình
+            vY = 0;  // Bắt đầu rơi tự do
+
+            // Giới hạn X trong màn hình
+            if (dX < 0) dX = 0;
+            else if (dX > SCREEN_WIDTH - doodle.getWidth()) dX = SCREEN_WIDTH - doodle.getWidth();
+
+            // Reset mốc cao nhất để tránh mất điểm khi rơi xuống level dưới
+            highestY = dY;
+        }
+        else
+        {
+            // Level 1 mà rơi xuống đáy → Game Over
+            gameOver = true;
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            buzzerFrameCount = 30;
+        }
         return;
     }
 }
@@ -232,46 +287,96 @@ void Screen1View::updateMovingPlatforms()
     // Logic: Chỉ di chuyển khi Level >= 3
     if (levelCount < 3) return;
 
+    // Dùng modulo để tạo pattern khác nhau mỗi màn
+    // levelPattern quyết định platform nào di chuyển
+    int levelPattern = levelCount % 6;
+
+    // Tốc độ thay đổi theo level (càng cao càng nhanh, max 5)
+    int currentSpeed = PLAT_MOVE_SPEED + (levelCount / 5);
+    if (currentSpeed > 5) currentSpeed = 5;
+
+    // Pattern đa dạng hơn với 3 platforms (plat1, plat2, plat3)
+    // Pattern 0 (level 3, 9, 15...): Chỉ plat1 di chuyển
+    // Pattern 1 (level 4, 10, 16...): Chỉ plat2 di chuyển
+    // Pattern 2 (level 5, 11, 17...): Chỉ plat3 di chuyển
+    // Pattern 3 (level 6, 12, 18...): plat1 + plat2 di chuyển
+    // Pattern 4 (level 7, 13, 19...): plat2 + plat3 di chuyển
+    // Pattern 5 (level 8, 14, 20...): plat1 + plat2 + plat3 di chuyển
+
+    bool movePlat1 = (levelPattern == 0 || levelPattern == 3 || levelPattern == 5);
+    bool movePlat2 = (levelPattern == 1 || levelPattern == 3 || levelPattern == 4 || levelPattern == 5);
+    bool movePlat3 = (levelPattern == 2 || levelPattern == 4 || levelPattern == 5);
+
     // --- PLATFORM 1 ---
-    plat1.invalidate(); // Xóa cũ
-
-    int nextX1 = plat1.getX() + (plat1Direction * PLAT_MOVE_SPEED);
-
-    // Check biên
-    if (nextX1 <= 0)
+    if (movePlat1)
     {
-        nextX1 = 0;
-        plat1Direction = 1; // Đổi chiều sang phải
-    }
-    else if (nextX1 >= SCREEN_WIDTH - plat1.getWidth())
-    {
-        nextX1 = SCREEN_WIDTH - plat1.getWidth();
-        plat1Direction = -1; // Đổi chiều sang trái
+        plat1.invalidate(); // Xóa cũ
+
+        int nextX1 = plat1.getX() + (plat1Direction * currentSpeed);
+
+        // Check biên
+        if (nextX1 <= 0)
+        {
+            nextX1 = 0;
+            plat1Direction = 1; // Đổi chiều sang phải
+        }
+        else if (nextX1 >= SCREEN_WIDTH - plat1.getWidth())
+        {
+            nextX1 = SCREEN_WIDTH - plat1.getWidth();
+            plat1Direction = -1; // Đổi chiều sang trái
+        }
+
+        plat1.setX(nextX1);
+        plat1.invalidate(); // Vẽ mới
     }
 
-    plat1.setX(nextX1);
-    plat1.invalidate(); // Vẽ mới
+    // --- PLATFORM 2 ---
+    if (movePlat2)
+    {
+        plat2.invalidate(); // Xóa cũ
+
+        int nextX2 = plat2.getX() + (plat2Direction * currentSpeed);
+
+        // Check biên
+        if (nextX2 <= 0)
+        {
+            nextX2 = 0;
+            plat2Direction = 1; // Đổi chiều sang phải
+        }
+        else if (nextX2 >= SCREEN_WIDTH - plat2.getWidth())
+        {
+            nextX2 = SCREEN_WIDTH - plat2.getWidth();
+            plat2Direction = -1; // Đổi chiều sang trái
+        }
+
+        plat2.setX(nextX2);
+        plat2.invalidate(); // Vẽ mới
+    }
 
     // --- PLATFORM 3 ---
-    plat3.invalidate(); // Xóa cũ
-
-    int nextX3 = plat3.getX() + (plat3Direction * PLAT_MOVE_SPEED);
-
-    // Check biên
-    if (nextX3 <= 0)
+    if (movePlat3)
     {
-        nextX3 = 0;
-        plat3Direction = 1;
-    }
-    else if (nextX3 >= SCREEN_WIDTH - plat3.getWidth())
-    {
-        nextX3 = SCREEN_WIDTH - plat3.getWidth();
-        plat3Direction = -1;
-    }
+        plat3.invalidate(); // Xóa cũ
 
-    plat3.setX(nextX3);
-    plat3.invalidate(); // Vẽ mới
+        int nextX3 = plat3.getX() + (plat3Direction * currentSpeed);
+
+        // Check biên
+        if (nextX3 <= 0)
+        {
+            nextX3 = 0;
+            plat3Direction = 1;
+        }
+        else if (nextX3 >= SCREEN_WIDTH - plat3.getWidth())
+        {
+            nextX3 = SCREEN_WIDTH - plat3.getWidth();
+            plat3Direction = -1;
+        }
+
+        plat3.setX(nextX3);
+        plat3.invalidate(); // Vẽ mới
+    }
 }
+
 
 void Screen1View::checkCollision()
 {
@@ -375,23 +480,10 @@ void Screen1View::checkHeadCollision()
 
 void Screen1View::updateScore()
 {
-    if (gameOver) return;
-
-    // Logic tính điểm: Chỉ cộng khi dY nhỏ hơn highestY (tức là cao hơn về mặt hiển thị)
-    if (dY < highestY)
-    {
-        int heightGain = (int)(highestY - dY);
-
-        // Chia 10 để điểm số tăng hợp lý, không quá nhanh
-        score += heightGain / 10;
-
-        // Cập nhật mốc cao nhất
-        highestY = dY;
-
-        // Cập nhật UI (Sử dụng invalidate đúng cách)
-        textArea1.invalidate(); // Xóa số cũ
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE, "%d", score);
-        textArea1.resizeToCurrentText();
-        textArea1.invalidate(); // Vẽ số mới
-    }
+    // Hàm này chỉ cập nhật hiển thị UI
+    // Điểm được cộng trong updatePhysics() khi qua level mới
+    textArea1.invalidate(); // Xóa số cũ
+    Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE, "%d", score);
+    textArea1.resizeToCurrentText();
+    textArea1.invalidate(); // Vẽ số mới
 }
