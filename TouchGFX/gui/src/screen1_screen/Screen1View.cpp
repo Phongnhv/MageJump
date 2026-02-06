@@ -79,7 +79,7 @@ void Screen1View::resetLevel()
     dX = plat0X + (plat0.getWidth() - doodle.getWidth()) / 2;
     dY = plat0Y - doodle.getHeight() - 5;
     vY = 0;
-    highestY = dY; /
+    highestY = dY;
 
     // Semi random plat position
     int seed = levelCount * 7 + 13;
@@ -606,6 +606,7 @@ void Screen1View::shootBullet()
             bullets[i].y = dY;
             bulletCooldown = 20; 
             HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_12, GPIO_PIN_SET); // ISD1820 - tiếng bắn
             buzzerFrameCount = 2;
             break;
         }
